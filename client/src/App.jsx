@@ -19,10 +19,27 @@ import CartMobileLink from './component/CartMobile';
 function App() {
   const dispatch = useDispatch()
 
-  const fetchUser = async()=>{
-    const userData = await fetchUserDetails()
-    dispatch(setUserDetails(userData.data))
-  }
+  // const fetchUser = async()=>{
+  //   const userData = await fetchUserDetails()
+  //   dispatch(setUserDetails(userData.data))
+  // }
+  const fetchUser = async () => {
+    const accessToken = localStorage.getItem("accesstoken");
+    const refreshToken = localStorage.getItem("refreshToken");
+  
+    if (!accessToken && !refreshToken) {
+      dispatch(setUserDetails(null));
+      return;
+    }
+  
+    const userData = await fetchUserDetails();
+  
+    if (userData?.data) {
+      dispatch(setUserDetails(userData.data));
+    } else {
+      dispatch(setUserDetails(null));
+    }
+  };
 
   const fetchCategory = async()=>{
       try{
@@ -58,6 +75,7 @@ function App() {
   }
 
   useEffect(()=>{
+    console.log("fetch user details in starting")
     fetchUser()
     fetchCategory()
     fetchSubCategory()
@@ -66,7 +84,7 @@ function App() {
   return (
     <GlobalProvider>
       <Header/>
-      <main style={{backgroundColor: "rgb(148 163 184 / 9%)"}} className='min-h-[78vh]'>
+      <main className='min-h-[78vh] my-2 mb-4'>
         <Outlet/>
       </main>
       <Footer/>

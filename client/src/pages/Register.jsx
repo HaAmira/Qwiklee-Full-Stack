@@ -1,4 +1,5 @@
 import React from 'react'
+import google from '../assets/google.png'
 import { useState } from 'react'
 import toast from 'react-hot-toast';
 import { FaEyeSlash } from "react-icons/fa";
@@ -7,6 +8,11 @@ import Axios from '../utils/Axios';
 import SummaryApi from '../common/SummaryApi';
 import AxiosToastError from '../utils/AxiosToastError';
 import { Link, useNavigate } from 'react-router-dom';
+import { useGoogleLogin } from '@react-oauth/google';
+import fetchUserDetails from '../utils/fetchUserDetails';
+import { setUserDetails } from '../store/useSlice';
+import { useDispatch } from 'react-redux';
+import responseGoogle from '../utils/GoogleOAuthService';
 
 const Register = () => {
     const [data, setData] = useState({
@@ -15,6 +21,8 @@ const Register = () => {
         password: "",
         confirmPassWord: ""
     })
+    const navigate = useNavigate();
+    const dispatch = useDispatch();
 
     const handleChange = (e) => {
         const { name, value } = e.target
@@ -33,7 +41,6 @@ const Register = () => {
 
     const validevalue = Object.values(data).every(el=>el)
 
-    const navigate = useNavigate()
     
     const handleSubmit = async (e)=>{
         e.preventDefault()
@@ -66,6 +73,22 @@ const Register = () => {
         }
 
     }
+
+        const handleGoogleLogin = useGoogleLogin({
+            onSuccess: (authResult) => {
+                responseGoogle(authResult, dispatch, navigate);
+                setData({
+                    name: "",
+                    email: "",
+                    password: "",
+                    confirmPassWord: ""
+                })
+            },
+            onError: () => {
+                toast.error("Google login failed");
+            },
+            flow: 'auth-code',
+        });
 
     return (
         <section className='w-full container mx-auto'>
@@ -143,8 +166,17 @@ const Register = () => {
     
                     <button disabled={!validevalue} className={` ${ validevalue ? "bg-green-800" : "bg-gray-500"} text-white w-full py-2 rounded font-semibold my-3 tracking-wide`}>Register</button>
 
-                    <p>Already have account? <Link to={"/login"} className='font-semibold text-green-700 hover:text-green-800'>login</Link></p>
                 </form>
+                <div className='text-center'>
+                    or
+                </div>
+                <button onClick={handleGoogleLogin} className='cursor-pointer my-2 border-2 border-black rounded-md w-full bg-amber-50 py-1'>
+                    <div className='flex gap-3 justify-center'>
+                        <img className='w-5 h-5' src={google}/>
+                        <p className='font-mono'>Continue with Google</p>
+                    </div>
+                </button>
+                <p>Already have account? <Link to={"/login"} className='font-semibold text-green-700 hover:text-green-800'>login</Link></p>
             </div>
         </section>
     )

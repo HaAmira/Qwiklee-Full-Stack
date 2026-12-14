@@ -88,7 +88,7 @@ const UserMenu = ({close}) => {
             <Link onClick={handleClose} to={"/dashboard/save-address"} className='px-2 hover:bg-orange-200 py-2 hover:border-orange-500 rounded-md'>
               Save Address
             </Link>
-            <button onClick={handleLogout} className='text-left px-2 hover:bg-orange-200 py-2 hover:border-orange-500 rounded-md'>Log Out</button>
+            <button onClick={handleLogout} className='text-left px-2 cursor-pointer hover:bg-orange-200 py-2 hover:border-orange-500 rounded-md'>Log Out</button>
         </div>
     </div>
   )

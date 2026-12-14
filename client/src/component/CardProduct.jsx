@@ -16,7 +16,7 @@ const CardProduct = ({data}) => {
     const [loading,setLoading] = useState(false)
   
   return (
-    <Link to={url} style={{backgroundColor: "rgb(148 163 184 / 9%)"}} className='border py-2 lg:p-4 grid gap-1 lg:gap-3 min-w-36 bg-white lg:min-w-52 rounded cursor-pointer' >
+    <Link to={url} style={{backgroundColor: "rgb(148 163 184 / 9%)"}} className='border py-2 lg:p-4 grid gap-1 lg:gap-3 min-w-36 bg-white lg:min-w-52 rounded cursor-pointer mx-3' >
       <div className='min-h-20 w-full max-h-24 lg:max-h-32 rounded overflow-hidden'>
             <img 
                 src={data.image[0]}

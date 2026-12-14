@@ -28,40 +28,52 @@ Axios.interceptors.request.use(
     (response)=>{
         return response
     },
-    async(error)=>{
-        let originRequest = error.config
-        if(error.response.status === 401 && !originRequest.retry){
-            originRequest.retry = true
 
-            const refreshToken = localStorage.getItem("refreshToken")
-
-            if(refreshToken){
-                const response = await refreshAccessToken(refreshToken)
-
-                if(newAccessToken){
-                    originRequest.headers.Authorization = `Bearer ${newAccessToken}`
-                    return Axios(originRequest)
-                }
-            }
+    async (error) => {
+        const originalRequest = error.config;
+        
+        if (
+          error.response?.status === 401 &&
+          originalRequest &&
+          !originalRequest._retry &&
+          !originalRequest._skipAuthRefresh
+        ) {
+          originalRequest._retry = true;
+        
+          const refreshToken = localStorage.getItem("refreshToken");
+        
+          if (!refreshToken) {
+            return Promise.reject(error);
+          }
+      
+        try {
+            const response = await Axios({
+              ...SummaryApi.refreshToken,
+              headers: {
+                Authorization: `Bearer ${refreshToken}`,
+              },
+              _skipAuthRefresh: true,
+            });
+        
+            const newAccessToken = response.data.data.accessToken;
+        
+            localStorage.setItem("accesstoken", newAccessToken);
+        
+            originalRequest.headers.Authorization =
+              `Bearer ${newAccessToken}`;
+        
+            return Axios(originalRequest);
+        
+        } catch (refreshError) {
+            localStorage.removeItem("accesstoken");
+            localStorage.removeItem("refreshToken");
+        
+            return Promise.reject(refreshError);
         }
-        return Promise.reject(error)
     }
-)
 
-const refreshAccessToken = async(refreshToken)=>{
-    try{
-        const response = await Axios({
-            ...SummaryApi.refreshToken,
-            headers : {
-                Authorization : `Bearer ${refreshToken}`
-            }
-        })
-        const accessToken = response.data.data.accessToken
-        localStorage.setItem("accesstoken",accessToken)
-        return access
-    } catch(error){
-        console.log(error)
-    }
-}
+    return Promise.reject(error);
+  }
+);
 
-export default Axios
+export default Axios;

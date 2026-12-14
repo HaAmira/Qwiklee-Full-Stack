@@ -4,16 +4,25 @@ import mongoose from "mongoose";
 const userSchema = new mongoose.Schema({
     name: {
         type: String,
-        require: [true,"Provide name"]
+        required: [true, "Provide name"],
+        trim: true
     },
     email: {
         type: String,
-        require: [true,"Provide email"],
-        unique: true
+        required: [true, "Provide email"],
+        unique: true,
+        lowercase: true,
+        trim: true
     },
     password: {
         type: String,
-        require: [true,"Provide password"]
+        default: null,
+        select: false
+    },
+    authProvider: {
+        type: String,
+        enum: ["local", "google", "both"],
+        default: "local"
     },
     avatar: {
         type: String,

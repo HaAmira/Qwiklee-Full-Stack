@@ -9,6 +9,8 @@ import generateOtp from "../utils/generateOtp.js";
 import forgotPasswordTemplet from "../utils/forgotpasswordTemplet.js";
 import { request, response } from "express";
 import jwt from 'jsonwebtoken'
+import oauth2client from "../utils/googleConfig.js";
+import axios from "axios";
 
 export async function registerUserController(request, response) {
     try {
@@ -22,29 +24,46 @@ export async function registerUserController(request, response) {
             })
         }
 
-        const user = await UserModel.findOne({ email })
-
-        if (user) {
-            return response.json({
-                message: "Already register email",
+        let user = await UserModel.findOne({ email }).select("+password");
+        console.log(user);
+        if (user && user.password) {
+            return response.status(409).json({
+                message: "Email is already registered. Please login.",
                 error: true,
                 success: false
-            })
+            });
         }
 
         const salt = await bcryptjs.genSalt(10);
         const hashPassword = await bcryptjs.hash(password, salt)
 
-        const payload = {
-            name,
-            email,
-            password: hashPassword
+        if(user && !user.password){
+            user = await UserModel.findOneAndUpdate(
+                { email },
+                {
+                    $set: {
+                        name,
+                        password: hashPassword
+                    }
+                },
+                { new: true }
+            );
+        }
+        else{
+            const newUser = new UserModel({
+                name,
+                email,
+                password: hashPassword,
+                authProvider: "local"
+            });
+            user = await newUser.save();
         }
 
-        const newUser = new UserModel(payload)
-        const save = await newUser.save()
 
-        const verifyEmailUrl = `${process.env.FRONTEND_URL}/verify-email?code=${save?._id}`
+        // const newUser = new UserModel(payload)
+        // const save = await newUser.save()
+
+        const verifyEmailUrl = `${process.env.FRONTEND_URL}/verify-email?code=${user?._id}`
         const verifyEmail = await sendEmail({
             sendTo: email,
             subject: "Verify email from binkeyit",
@@ -58,7 +77,7 @@ export async function registerUserController(request, response) {
             message: "User register successfully",
             error: false,
             success: true,
-            data: save
+            // data: user
         })
 
 
@@ -115,10 +134,21 @@ export async function loginController(request, response) {
                 success: false
             })
         }
-        const user = await UserModel.findOne({ email })
+        const modifyEmail = email.trim().toLowerCase();
+        console.log("modifyEmail:- ",modifyEmail);
+        const user = await UserModel.findOne({email}).select("+password");
+        console.log("user:- ",user);
         if (!user) {
             return response.status(500).json({
                 message: "User not register",
+                error: true,
+                success: false
+            })
+        }
+
+        if(user && !user.password){
+            return response.status(401).json({
+                message: "This account uses Google. Continue with Google",
                 error: true,
                 success: false
             })
@@ -131,6 +161,13 @@ export async function loginController(request, response) {
                 success: false
             })
         }
+        // if(!user.verify_email){
+        //     return response.status(400).json({
+        //         message: "User not verified",
+        //         error: true,
+        //         success: false
+        //     })
+        // }
 
         const checkPassword = await bcryptjs.compare(password, user.password)
 
@@ -208,12 +245,15 @@ export async function uploadAvatar(request, response) {
     try {
         const userId = request.userId
         const image = request.file
-
+        console.log("userId:- ",userId);
+        
         const upload = await uploadImageClodinary(image)
+        console.log("upload:- ",upload);
         
         const uploadUser = await UserModel.findByIdAndUpdate(userId, {
             avatar: upload.url
         })
+        console.log("Image:- ",image);
 
         return response.json({
             message: "upload profile",
@@ -503,6 +543,116 @@ export async function userDetails(request, response) {
     }catch(error){
         return response.status(500).json({
             message: "Something is wrong",
+            error: true,
+            success: false
+        })
+    }
+}
+
+export async function googleController(request, response){
+    try{
+        const {code} = request.body;
+        if (!code) {
+            return response.status(400).json({
+                message: "Google authorization code is required",
+                success: false,
+                error: true
+            });
+        }
+
+        const googleRes = await oauth2client.getToken(code);
+        if (!googleRes.tokens.access_token) {
+            return response.status(401).json({
+                message: "Unable to obtain Google access token",
+                success: false,
+                error: true
+            });
+        }
+        oauth2client.setCredentials(googleRes.tokens);
+        console.log("GoogleRes:- ", googleRes);
+
+        const userRes = await axios.get(
+            "https://www.googleapis.com/oauth2/v2/userinfo",
+            {
+                headers: {
+                    Authorization: `Bearer ${googleRes.tokens.access_token}`
+                }
+            }
+        )
+
+        // const { email, name, picture } = userRes.data;
+
+        // console.log("response:- ",userRes.data);
+        const email = userRes.data.email.toLowerCase().trim();
+        const name = userRes.data.name;
+        const picture = userRes.data.picture;
+
+        if(!email || !name){
+            return response.status(401).json({
+                message: "Google email is not verified",
+                success: false,
+                error: true
+            });
+        }
+
+        console.log("Google profile:", {email,name});
+
+        let userProfile = await UserModel.findOne({email});
+
+        console.log("userProfile0:- ", userProfile);
+        
+        if(!userProfile){
+            console.log("userProfile1:- ", userProfile);
+            const payload = {
+                name: userRes.data.name,
+                email,
+                avatar: userRes.data.picture,
+                verify_email: true,
+                authProvider: "google"
+            }
+            console.log("Payload:- ", payload);
+            
+            userProfile = await UserModel.create(payload);
+            console.log("userProfile2:- ", userProfile);
+        }
+        console.log("userProfile3:- ", userProfile);
+        // const {_id} = userProfile;
+        
+        const accessToken = await generatedAccessToken(userProfile._id,);
+        const refreshToken = await generatedRefreshToken(userProfile._id,);
+        
+        console.log("userProfile4:- ", userProfile);
+        const cookiesOption = {
+            httpOnly: true,
+            secure: true,
+            sameSite: "None"
+        }
+        console.log("userProfile5:- ", userProfile);
+        
+        response.cookie('accessToken',accessToken,cookiesOption);
+        response.cookie('refreshToken',refreshToken,cookiesOption);
+        
+        console.log("userProfile6:- ", userProfile);
+        return response.status(200).json({
+            message: "Google profile fetched successfully",
+            data: {
+                email,
+                name,
+                avatar: picture,
+                accessToken,
+                refreshToken
+            },
+            success: true,
+            error: false
+        });
+
+    }catch(error){
+        console.error(
+            "Google authentication error:",
+            error.response?.data || error.message
+        );
+        return response.status(500).json({
+            message: error,
             error: true,
             success: false
         })

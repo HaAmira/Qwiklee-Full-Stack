@@ -9,7 +9,14 @@ const fetchUserDetails = async()=>{
         })
         return response.data
     }catch(error){
+        console.log("error:- ",error);
+        if (error.response?.status === 401) {
+          // User is not logged in, or authentication failed.
+          return null;
+        }
+    
         AxiosToastError(error);
+        return null;
     }
 }
 

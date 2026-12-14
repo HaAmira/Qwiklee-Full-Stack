@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react'
-import logo from '../assets/Qwiklee.png'
+import logo from '../assets/QwikleeLogo.png'
 import Search from './Search'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { useMobile } from '../hooks/useMobile'
@@ -44,14 +44,14 @@ const Header = () => {
 
 
   return (
-    <header className="h-24 lg:h-20 lg:shadow-md sticky top-0 z-40 px-3 lg:py-3 bg-slate-400">
+    <header className="h-24 mb-2 lg:h-20 lg:shadow-md sticky top-0 z-40 px-3 lg:py-3 bg-slate-400">
         {
             !(isSearchPage && isMobile) && (
                 <div className=' container mx-auto flex items-center px-2 justify-between'>
                         <div className='h-full'>
                             <Link to={"/"} className=' h-6 flex justify-center items-center'>
-                                <img src={logo} width={170} height={60} alt='logo' className='hidden lg:block'/>
-                                <img src={logo} width={120} height={60} alt='logo' className='lg:hidden'/>
+                                <img src={logo} width={170} height={40} alt='logo' className='hidden lg:block'/>
+                                <img src={logo} width={120} height={40} alt='logo' className='lg:hidden'/>
                             </Link>
                         </div>
         
@@ -85,6 +85,7 @@ const Header = () => {
                                                 <div className='absolute right-0 top-12'>
                                                     <div className='bg-white rounded p-4 min-w-52 lg:shadow-lg'>
                                                         <UserMenu close={handleCloseUserMenu}/>
+                                                        {/* <UserMenu /> */}
                                                     </div>
                                                 </div>
                                             )

@@ -1,5 +1,6 @@
 import React from 'react'
 import { useState } from 'react'
+import google from '../assets/google.png'
 import toast from 'react-hot-toast';
 import { FaEyeSlash } from "react-icons/fa";
 import { FaEye } from "react-icons/fa";
@@ -10,6 +11,8 @@ import { Link, useNavigate } from 'react-router-dom';
 import fetchUserDetails from '../utils/fetchUserDetails';
 import { useDispatch } from 'react-redux';
 import { setUserDetails } from '../store/useSlice';
+import responseGoogle from '../utils/GoogleOAuthService';
+import { useGoogleLogin } from '@react-oauth/google';
 
 const Login = () => {
     const [data, setData] = useState({
@@ -67,6 +70,19 @@ const Login = () => {
         }
 
     }
+        const handleGoogleLogin = useGoogleLogin({
+            onSuccess: (authResult) => {
+                responseGoogle(authResult, dispatch, navigate);
+                setData({
+                    email: "",
+                    password: "",
+                })
+            },
+            onError: () => {
+                toast.error("Google login failed");
+            },
+            flow: 'auth-code',
+        });
 
     return (
         <section className='w-full container mx-auto mt-10'>
@@ -110,8 +126,17 @@ const Login = () => {
     
                     <button disabled={!validevalue} className={` ${ validevalue ? "bg-green-800" : "bg-gray-500"} text-white w-full py-2 rounded font-semibold my-3 tracking-wide`}>Login</button>
 
-                    <p>Don't have account? <Link to={"/register"} className='font-semibold text-green-700 hover:text-green-800'>Register</Link></p>
                 </form>
+                <div className='text-center'>
+                    or
+                </div>
+                <button onClick={handleGoogleLogin} className='cursor-pointer my-2 border-2 border-black rounded-md w-full bg-amber-50 py-1'>
+                    <div className='flex gap-3 justify-center'>
+                        <img className='w-5 h-5' src={google}/>
+                        <p className='font-mono'>Continue with Google</p>
+                    </div>
+                </button>
+                <p>Don't have account? <Link to={"/register"} className='font-semibold text-green-700 hover:text-green-800'>Register</Link></p>
             </div>
         </section>
     )
