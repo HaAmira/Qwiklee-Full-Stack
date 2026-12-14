@@ -26,6 +26,17 @@ import CheckoutPage from "../pages/CheckoutPage";
 import Address from "../pages/Address";
 import Success from "../pages/Success";
 import Cancel from "../pages/Cancel";
+import { GoogleOAuthProvider } from "@react-oauth/google";
+
+const GoogleAuthWrapper = ({children}) =>{
+    // console.log("id:- ",import.meta.env.VITE_GOOGLE_CODES.client_id);
+    return (
+        <GoogleOAuthProvider clientId={import.meta.env.VITE_GOOGLE_CLIENT_ID}>
+            {children}
+        </GoogleOAuthProvider>
+        // 61861963951-3tkcql5fmi9pie69r49uejpodq58o4pb.apps.googleusercontent.com
+    )
+}
 
 const router = createBrowserRouter([
     {
@@ -42,11 +53,11 @@ const router = createBrowserRouter([
             },
             {
                 path : "login",
-                element: <Login/>
+                element: <GoogleAuthWrapper><Login/></GoogleAuthWrapper>
             },
             {
                 path : "register",
-                element: <Register/>
+                element: <GoogleAuthWrapper><Register/></GoogleAuthWrapper>
             },
             {
                 path : "forgot-password",

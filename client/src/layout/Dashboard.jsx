@@ -9,7 +9,8 @@ const Dashboard = () => {
   console.log("user dashboard",user)
   return (
     <section className='bg-white'>
-        <div className='container mx-auto grid lg:grid-cols-[250px,1fr]  '>
+        <div className='container mx-auto grid lg:grid-cols-[250px_1fr]'>
+        {/* <div className="w-full sticky top-24 mx-auto grid grid-cols-[90px_minmax(0,1fr)] md:grid-cols-[200px_minmax(0,1fr)] lg:grid-cols-[280px_minmax(0,1fr)]"> */}
                 <div className='py-0 sticky top-24 max-h-[calc(100vh-96px)] overflow-y-auto hidden lg:block border-r'>
                     <UserMenu/>
                 </div>

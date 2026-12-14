@@ -134,11 +134,16 @@ const GlobalProvider = ({ children }) => {
   }
 
   useEffect(() => {
-    fetchCartItem()
-    handleLogoutOut()
-    fetchAddress()
-    fetchOrder()
-  }, [user])
+    // console.log("check in a useEffect because of user chage or start render:- ",user)
+    if(!user._id){
+      return;
+    }
+      // console.log("check in a useEffect because of user:- ",user)
+      fetchCartItem()
+      // handleLogoutOut()
+      fetchAddress()
+      fetchOrder()
+  }, [user._id])
 
   return (
     <GlobalContext.Provider value={{
